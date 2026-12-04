@@ -1,0 +1,39 @@
+{
+  "totalRecordCount": 3,
+  "records": [
+    {
+      "allMeta": {
+        "id": "SYN-1001",
+        "title": "Tenis Nike Pegasus 41 para correr de hombre",
+        "brand": "Nike",
+        "price": 2299.0,
+        "url": "https://catalog.invalid/p/SYN-1001",
+        "imageUrl": "https://catalog.invalid/img/SYN-1001.jpg",
+        "attributes": {"color": "azul", "talla": ["27", "28", "29"]}
+      }
+    },
+    {
+      "allMeta": {
+        "id": "SYN-1002",
+        "title": "Tenis Nike Revolution 7 para correr de hombre",
+        "brands": ["Nike"],
+        "priceInfo": {"price": 1499.0},
+        "uri": "https://catalog.invalid/p/SYN-1002",
+        "images": [{"uri": "https://catalog.invalid/img/SYN-1002.jpg"}],
+        "attributes": {"color": "azul marino", "talla": ["28"]}
+      }
+    },
+    {
+      "id": "SYN-1003",
+      "title": "Tenis Nike Downshifter 13 para correr de hombre",
+      "brand": "Nike",
+      "price": "1,299.00",
+      "attributes": {"color": "azul"}
+    },
+    {
+      "allMeta": {
+        "title": "Registro sin identificador"
+      }
+    }
+  ]
+}
