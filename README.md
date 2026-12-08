@@ -108,7 +108,7 @@ One document per session in `FIRESTORE_SESSIONS_COLLECTION` holds the bounded tu
 gcloud firestore fields ttls update expires_at \
   --collection-group=personal_shopper_sessions \
   --enable-ttl \
-  --project="$GCP_PROJECT_ID"
+  --project="$GOOGLE_CLOUD_PROJECT"
 ```
 
 TTL deletion is asynchronous (typically within 24 hours), so the repository also treats expired documents as new sessions on read. Writes are last-writer-wins: turns within a session are serialized by the client, and a transaction held open across multi-second model calls would cost more than it protects.
@@ -147,6 +147,8 @@ All chat routes require the Apigee X headers `x-apigee-gateway-secret` and `x-ap
 
 All settings are environment variables documented in [`.env.example`](.env.example) and typed in [`app/config.py`](app/config.py): GCP project and location, Gemini model routing and budgets, Firestore database/collection/TTL, GroupBy endpoint, collection, navigation names, timeouts and retry policy, and the Apigee X header contract. Supply `GROUPBY_CLIENT_KEY` and `APIGEE_GATEWAY_SECRET` from Secret Manager in deployed environments.
 
+The GCP project resolves from `GCP_PROJECT_ID`, then the standard `GOOGLE_CLOUD_PROJECT` variable, then the neutral `reference-retail-project` placeholder, so no customer project ID lives in the code. The service logs `gcp_project_fallback_in_use` at startup whenever the placeholder is active.
+
 ## Local development
 
 ```bash
@@ -181,7 +183,7 @@ Runs the routing benchmark against the live fast-tier model with the production 
 ```bash
 gcloud run services update conversational-search-backend-api \
   --region=us-central1 \
-  --set-env-vars=GCP_PROJECT_ID=your-gcp-project-id,GROUPBY_SEARCH_URL=https://search.your-customer-id.groupbycloud.com/api/search,GROUPBY_CUSTOMER_ID=your-customer-id \
+  --set-env-vars=GOOGLE_CLOUD_PROJECT=your-gcp-project-id,GROUPBY_SEARCH_URL=https://search.your-customer-id.groupbycloud.com/api/search,GROUPBY_CUSTOMER_ID=your-customer-id \
   --set-secrets=GROUPBY_CLIENT_KEY=groupby-client-key:latest,APIGEE_GATEWAY_SECRET=apigee-gateway-secret:latest
 ```
 

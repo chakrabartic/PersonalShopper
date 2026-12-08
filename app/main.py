@@ -10,7 +10,7 @@ from app import __version__
 from app.api.middleware import CorrelationIdMiddleware
 from app.api.routes import router
 from app.bootstrap import build_runtime
-from app.config import Settings, get_settings
+from app.config import REFERENCE_PROJECT_ID, Settings, get_settings
 from app.core.structured_logging import configure_logging
 from app.orchestrator.catalog_orchestrator import CatalogOrchestrator
 
@@ -46,6 +46,14 @@ def create_app(settings: Settings | None = None, *, orchestrator: CatalogOrchest
     configure_logging(level=settings.log_level, service_name=settings.service_name)
     if not settings.apigee_auth_enabled:
         logger.warning("apigee_auth_disabled", extra={"detail": "Acceptable for local development only."})
+    if settings.gcp_project_id == REFERENCE_PROJECT_ID:
+        logger.warning(
+            "gcp_project_fallback_in_use",
+            extra={
+                "gcp_project_id": REFERENCE_PROJECT_ID,
+                "detail": "Set GCP_PROJECT_ID or GOOGLE_CLOUD_PROJECT for deployed environments.",
+            },
+        )
 
     app = FastAPI(
         title="PersonalShopper",

@@ -1,15 +1,23 @@
 """Ingress-layer tests: Apigee X header validation, correlation IDs, API contracts and settings."""
 
+import logging
 from collections.abc import AsyncIterator
 
 import httpx
 import pytest
 from pydantic import ValidationError
 
+from app.config import REFERENCE_PROJECT_ID, Settings
 from app.domain.facets import ShopperIntent
 from app.main import create_app
 
 GATEWAY_HEADERS = {"x-apigee-gateway-secret": "test-gateway-secret", "x-apigee-client-id": "storefront-web"}
+REQUIRED_SETTINGS = {
+    "groupby_search_url": "https://search.testcustomer.groupbycloud.com/api/search",
+    "groupby_customer_id": "testcustomer",
+    "groupby_client_key": "test-client-key",
+    "apigee_gateway_secret": "test-gateway-secret",
+}
 
 
 @pytest.fixture
@@ -111,3 +119,41 @@ def test_settings_require_gateway_secret_when_apigee_auth_is_enabled(settings_fa
 def test_settings_reject_output_caps_below_gemini_4_floor(settings_factory):
     with pytest.raises(ValidationError):
         settings_factory(gemini_max_output_tokens=8192)
+
+
+@pytest.mark.parametrize(
+    ("environment", "expected"),
+    [
+        pytest.param(
+            {"GCP_PROJECT_ID": "explicit-project", "GOOGLE_CLOUD_PROJECT": "ambient-project"},
+            "explicit-project",
+            id="gcp_project_id_wins",
+        ),
+        pytest.param({"GOOGLE_CLOUD_PROJECT": "ambient-project"}, "ambient-project", id="google_cloud_project"),
+        pytest.param({}, REFERENCE_PROJECT_ID, id="reference_placeholder"),
+    ],
+)
+def test_gcp_project_resolution_order(monkeypatch, environment, expected):
+    for name in ("GCP_PROJECT_ID", "GOOGLE_CLOUD_PROJECT"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in environment.items():
+        monkeypatch.setenv(name, value)
+
+    settings = Settings(_env_file=None, **REQUIRED_SETTINGS)
+
+    assert settings.gcp_project_id == expected
+
+
+def test_empty_google_cloud_project_fails_fast(monkeypatch):
+    monkeypatch.delenv("GCP_PROJECT_ID", raising=False)
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "")
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, **REQUIRED_SETTINGS)
+
+
+def test_reference_project_placeholder_is_logged(settings_factory, caplog):
+    with caplog.at_level(logging.WARNING):
+        create_app(settings_factory(gcp_project_id=REFERENCE_PROJECT_ID))
+
+    assert "gcp_project_fallback_in_use" in caplog.messages

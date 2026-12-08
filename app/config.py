@@ -6,6 +6,7 @@ environment so one container image can be promoted unchanged across environments
 Field names map 1:1 to upper-case environment variables (see ``.env.example``).
 """
 
+import os
 from datetime import timedelta
 from functools import lru_cache
 from typing import Literal, Self
@@ -14,6 +15,10 @@ from pydantic import AnyHttpUrl, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ThinkingLevel = Literal["low", "medium", "high", "xhigh"]
+
+# Neutral placeholder so no customer project ID is ever committed; create_app() logs a
+# warning whenever it is in effect.
+REFERENCE_PROJECT_ID = "reference-retail-project"
 
 # Gemini 4 thinking tokens share the max_output_tokens window; caps below 32K truncate
 # answers instead of making the model think less (lower thinking_level for that).
@@ -33,8 +38,13 @@ class Settings(BaseSettings):
     service_name: str = "personal-shopper-reference-microservice"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
-    # Google Cloud
-    gcp_project_id: str = Field(min_length=1)
+    # Google Cloud. Resolution order: GCP_PROJECT_ID (environment or .env), then the
+    # standard GOOGLE_CLOUD_PROJECT process variable, then the reference placeholder.
+    # Defaults are validated, so an empty GOOGLE_CLOUD_PROJECT fails at startup.
+    gcp_project_id: str = Field(
+        default_factory=lambda: os.environ.get("GOOGLE_CLOUD_PROJECT", REFERENCE_PROJECT_ID),
+        min_length=1,
+    )
     gcp_location: str = "global"
 
     # Gemini 4 via google-genai (Interactions API)
